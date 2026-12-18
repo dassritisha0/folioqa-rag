@@ -1,0 +1,6 @@
+# Optional vector databases & local neural embeddings
+# Install whichever backend you want to benchmark or deploy:
+faiss-cpu>=1.8.0
+chromadb>=0.5.0
+pinecone>=5.0.0
+sentence-transformers>=3.0.0

@@ -1,0 +1,58 @@
+[
+  {
+    "id": "hr_annual_leave",
+    "question": "How many days of annual paid leave do full-time employees receive and how many can carry forward?",
+    "expected_sources": ["hr_remote_work_and_leave_policy.pdf"],
+    "expected_keywords": ["24", "8", "march 31"],
+    "should_abstain": false
+  },
+  {
+    "id": "hr_home_office_stipend",
+    "question": "What is the home office setup stipend and annual learning budget?",
+    "expected_sources": ["hr_remote_work_and_leave_policy.pdf"],
+    "expected_keywords": ["1,000", "1,500"],
+    "should_abstain": false
+  },
+  {
+    "id": "sec_sev1_sla",
+    "question": "What is the acknowledgement SLA for a SEV-1 critical security incident?",
+    "expected_sources": ["cloud_security_incident_runbook.pdf"],
+    "expected_keywords": ["15 minutes", "30 minutes"],
+    "should_abstain": false
+  },
+  {
+    "id": "sec_encryption_rotation",
+    "question": "Which encryption standard is required at rest and how often must API secrets be rotated?",
+    "expected_sources": ["cloud_security_incident_runbook.pdf"],
+    "expected_keywords": ["aes-256", "90 days"],
+    "should_abstain": false
+  },
+  {
+    "id": "api_token_expiry",
+    "question": "How long do OAuth 2.0 access tokens and refresh tokens remain valid?",
+    "expected_sources": ["api_onboarding_guide.md"],
+    "expected_keywords": ["60 minutes", "14 days"],
+    "should_abstain": false
+  },
+  {
+    "id": "api_rate_limit",
+    "question": "What is the default tenant rate limit per minute in the Engineering API?",
+    "expected_sources": ["api_onboarding_guide.md"],
+    "expected_keywords": ["600"],
+    "should_abstain": false
+  },
+  {
+    "id": "oos_cafeteria_menu",
+    "question": "What is served for lunch in the Bengaluru office cafeteria on Wednesdays?",
+    "expected_sources": [],
+    "expected_keywords": [],
+    "should_abstain": true
+  },
+  {
+    "id": "oos_quantum_stock",
+    "question": "What was NovaTech's NASDAQ closing stock price yesterday?",
+    "expected_sources": [],
+    "expected_keywords": [],
+    "should_abstain": true
+  }
+]

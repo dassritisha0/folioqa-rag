@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.env
+storage/
+.venv/
+venv/
+eval/last_report.json
+eval/last_report.md
+.pytest_cache/

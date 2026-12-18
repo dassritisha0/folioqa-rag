@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: folioqa-rag
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: EMBEDDING_PROVIDER
+        value: local_tfidf
+      - key: VECTOR_STORE
+        value: numpy
+      - key: LLM_PROVIDER
+        value: local_extractive
+      - key: MIN_SIMILARITY_SCORE
+        value: "0.18"

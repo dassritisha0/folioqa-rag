@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FolioQA — Document Q&amp;A Workbench</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23181715'/><text x='16' y='21' font-family='monospace' font-size='14' font-weight='bold' fill='%23f5f2eb' text-anchor='middle'>FQ</text></svg>" />
+  <style>
+    :root {
+      --bg: #111110;
+      --bg-dots: rgba(255, 255, 255, 0.045);
+      --surface: #181816;
+      --surface-2: #20201d;
+      --surface-3: #272723;
+      --border: #2e2e29;
+      --border-strong: #46463f;
+      --text: #f3f0e8;
+      --muted: #9b9689;
+      --accent: #e8683a;
+      --accent-hover: #f07b51;
+      --accent-soft: rgba(232, 104, 58, 0.14);
+      --accent-ink: #ff9a76;
+      --teal: #2dd4bf;
+      --teal-soft: rgba(45, 212, 191, 0.12);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.12);
+      --mono: ui-monospace, "Cascadia Code", "Fira Code", Consolas, monospace;
+      --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      --serif: Georgia, "Times New Roman", serif;
+    }
+
+    [data-theme="light"] {
+      --bg: #f5f2eb;
+      --bg-dots: rgba(20, 20, 18, 0.06);
+      --surface: #fbf9f5;
+      --surface-2: #ffffff;
+      --surface-3: #efebe2;
+      --border: #ded8cc;
+      --border-strong: #bdb4a4;
+      --text: #181715;
+      --muted: #6c665b;
+      --accent: #c9471d;
+      --accent-hover: #b33b14;
+      --accent-soft: rgba(201, 71, 29, 0.10);
+      --accent-ink: #b33b14;
+      --teal: #0f766e;
+      --teal-soft: rgba(15, 118, 110, 0.10);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.09);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *::-webkit-scrollbar { width: 6px; height: 6px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+
+    body {
+      font-family: var(--sans);
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--bg-dots) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--text);
+      min-height: 100vh;
+      margin: 0;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    #app-shell {
+      display: none;
+      height: 100vh;
+      grid-template-columns: 300px 1fr 310px;
+      overflow: hidden;
+    }
+    #app-shell.visible { display: grid; }
+
+    /* AUTH SCREEN */
+    #auth-screen {
+      display: none;
+      min-height: 100vh;
+      max-height: 100vh;
+      overflow-y: auto;
+      place-items: center;
+      padding: 48px 24px 24px;
+      position: relative;
+    }
+    #auth-screen.visible { display: grid; }
+    .auth-top-toggle {
+      position: absolute;
+      top: 18px;
+      right: 24px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 28px;
+    }
+    .auth-card .brand-lockup { margin-bottom: 18px; }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-3);
+      padding: 4px;
+      border-radius: 6px;
+      margin-bottom: 18px;
+    }
+    .auth-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 0.83rem;
+      font-weight: 600;
+      padding: 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .auth-field { margin-bottom: 12px; }
+    .auth-field label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .auth-field input {
+      width: 100%;
+      padding: 9px 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .auth-field input:focus { border-color: var(--accent); }
+    .auth-error {
+      display: none;
+      background: var(--red-soft);
+      border: 1px solid var(--red);
+      color: var(--red);
+      font-size: 0.8rem;
+      padding: 8px 10px;
+      border-radius: 5px;
+      margin-bottom: 12px;
+    }
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 16px 0;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+    }
+    .auth-divider::before, .auth-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .user-chip {
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 5px;
+      max-width: 210px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* LEFT SIDEBAR: SOURCES & UPLOAD */
+    aside.left-rail {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .brand-bar {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand-lockup { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border: 2px solid var(--text);
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: -0.05em;
+    }
+    .brand-title {
+      font-family: var(--serif);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .rail-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .section-head {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .drop-zone {
+      display: block;
+      border: 1.5px dashed var(--border-strong);
+      background: var(--surface-2);
+      padding: 14px 12px;
+      border-radius: 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .drop-zone strong { display: block; font-size: 0.82rem; font-weight: 600; }
+    .drop-zone span { display: block; font-size: 0.71rem; color: var(--muted); margin-top: 3px; }
+
+    .action-stack { display: flex; flex-direction: column; gap: 7px; margin-top: 9px; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+
+    .btn {
+      font-family: var(--sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .btn:hover { border-color: var(--text); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn.danger { color: var(--red); border-color: var(--red-soft); background: var(--red-soft); }
+    .btn.danger:hover { background: var(--red); color: #fff; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .paste-wrap { display: none; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .paste-wrap.open { display: flex; }
+    .paste-wrap input, .paste-wrap textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 5px;
+      padding: 7px 9px;
+      font-size: 0.78rem;
+      font-family: var(--sans);
+      outline: none;
+    }
+    .paste-wrap input:focus, .paste-wrap textarea:focus { border-color: var(--accent); }
+
+    .status-line {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 6px;
+      min-height: 16px;
+    }
+
+    .doc-list { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .doc-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+    .doc-info { min-width: 0; flex: 1; }
+    .doc-name {
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .doc-meta {
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .doc-del {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.78rem;
+      display: grid;
+      place-items: center;
+    }
+    .doc-del:hover { background: var(--red); border-color: var(--red); color: #fff; }
+
+    .engine-box {
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      background: var(--surface-2);
+      font-family: var(--mono);
+      font-size: 0.69rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .engine-row { display: flex; justify-content: space-between; }
+    .engine-val { color: var(--text); font-weight: 600; }
+
+    /* CENTER WORKSPACE */
+    main {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    header.topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 11px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .tabs { display: flex; gap: 6px; }
+    .tab-btn {
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .topbar-tools { display: flex; align-items: center; gap: 8px; }
+    .tool-btn {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 6px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .tool-btn:hover { border-color: var(--border-strong); }
+
+    .tab-panel { display: none; flex: 1; overflow: hidden; flex-direction: column; }
+    .tab-panel.active { display: flex; }
+
+    #chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 26px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .empty-hero {
+      max-width: 680px;
+      margin: 24px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 26px 28px;
+    }
+    .empty-kicker {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--accent-ink);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 8px;
+    }
+    .empty-hero h2 {
+      font-family: var(--serif);
+      font-size: 1.55rem;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 10px;
+    }
+    .empty-hero p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.55;
+      margin-bottom: 18px;
+    }
+    .prompt-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .prompt-card {
+      text-align: left;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 11px 13px;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 0.81rem;
+      line-height: 1.4;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .prompt-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .prompt-card span {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .turn-user {
+      align-self: flex-end;
+      max-width: 78%;
+      background: var(--surface-3);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .turn-assistant {
+      align-self: stretch;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 16px 18px;
+    }
+    .turn-assistant.abstained { border-left-color: var(--muted); }
+    .turn-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-family: var(--mono);
+      font-size: 0.69rem;
+      color: var(--muted);
+    }
+    .tag-grounded {
+      color: var(--teal);
+      background: var(--teal-soft);
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+    .tag-abstained {
+      color: var(--muted);
+      background: var(--surface-3);
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+    .answer-body {
+      font-size: 0.93rem;
+      line-height: 1.62;
+      white-space: pre-wrap;
+    }
+    .cite-link {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--accent-ink);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-soft);
+      padding: 0 5px;
+      border-radius: 3px;
+      cursor: pointer;
+      margin: 0 2px;
+    }
+    .cite-link:hover { border-color: var(--accent); }
+
+    .composer {
+      padding: 14px 24px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .composer-box {
+      display: flex;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 6px 6px 6px 14px;
+      align-items: center;
+    }
+    .composer-box:focus-within { border-color: var(--accent); }
+    .composer-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .composer-box button { width: auto; padding: 8px 18px; }
+
+    /* RIGHT INSPECTOR: LIVE EVIDENCE & CITATIONS */
+    aside.evidence-rail {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .evidence-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    #evidence-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .evidence-empty {
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+      padding: 18px 14px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .evidence-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 11px 12px;
+      transition: border-color 0.15s;
+    }
+    .evidence-card.highlight { border-color: var(--accent); background: var(--accent-soft); }
+    .ev-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      margin-bottom: 6px;
+    }
+    .ev-idx { color: var(--accent-ink); font-weight: 700; }
+    .ev-score { color: var(--teal); font-weight: 700; }
+    .ev-src {
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+    .ev-text {
+      font-size: 0.77rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* EVALUATION TAB */
+    #eval-panel { padding: 24px 28px; overflow-y: auto; gap: 18px; }
+    .eval-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .eval-banner h2 { font-family: var(--serif); font-size: 1.3rem; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 13px 14px;
+    }
+    .kpi .label {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .kpi .val {
+      font-family: var(--mono);
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-top: 6px;
+      color: var(--accent-ink);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 0.81rem;
+    }
+    th {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: var(--surface-3);
+    }
+    .status-pass { color: var(--teal); font-family: var(--mono); font-weight: 700; }
+    .status-fail { color: var(--red); font-family: var(--mono); font-weight: 700; }
+
+    @media (max-width: 1120px) {
+      #app-shell.visible { grid-template-columns: 280px 1fr; }
+      aside.evidence-rail { display: none; }
+    }
+    @media (max-width: 820px) {
+      #app-shell.visible { grid-template-columns: 1fr; height: auto; overflow: auto; }
+      aside.left-rail { height: auto; }
+      main { height: 75vh; }
+      .prompt-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- AUTHENTICATION SCREEN -->
+  <section id="auth-screen">
+    <button class="tool-btn auth-top-toggle" id="auth-theme-toggle" type="button">Dark Mode</button>
+    <div class="auth-card">
+      <div class="brand-lockup">
+        <div class="brand-mark">FQ</div>
+        <div>
+          <div class="brand-title">FolioQA</div>
+          <div class="brand-sub">Private RAG Workspace</div>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-login" type="button">Sign In</button>
+        <button class="auth-tab" id="tab-signup" type="button">Create Account</button>
+      </div>
+
+      <div class="auth-error" id="auth-error"></div>
+
+      <form id="auth-form">
+        <div class="auth-field" id="field-name-wrap" style="display:none;">
+          <label for="auth-name">Full Name</label>
+          <input id="auth-name" type="text" placeholder="e.g. Rohan Das" autocomplete="name" />
+        </div>
+        <div class="auth-field">
+          <label for="auth-email">Email Address</label>
+          <input id="auth-email" type="email" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <div class="auth-field">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" placeholder="At least 6 characters" required autocomplete="current-password" />
+        </div>
+        <button class="btn primary" id="auth-submit-btn" type="submit" style="width:100%; padding:10px;">Sign In</button>
+      </form>
+
+      <div class="auth-divider">or</div>
+      <button class="btn" id="btn-demo-login" type="button" style="width:100%;">Continue with Demo Profile</button>
+    </div>
+  </section>
+
+  <!-- WORKBENCH APP SHELL -->
+  <div id="app-shell">
+  <!-- LEFT SIDEBAR -->
+  <aside class="left-rail">
+    <div class="brand-bar">
+      <div class="brand-lockup">
+        <div class="brand-mark">FQ</div>
+        <div>
+          <div class="brand-title">FolioQA</div>
+          <div class="brand-sub">RAG Workbench</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rail-scroll">
+      <div>
+        <div class="section-head"><span>Add Documents</span></div>
+        <label class="drop-zone" id="drop-zone" for="file-input">
+          <strong>Drop PDFs or docs here</strong>
+          <span>PDF, MD, TXT, HTML, CSV, JSON, LOG</span>
+          <input id="file-input" type="file" multiple accept=".pdf,.md,.markdown,.txt,.html,.htm,.csv,.json,.log,.rst" style="display:none" />
+        </label>
+        <div class="action-stack">
+          <button class="btn primary" id="btn-choose-files" type="button">Upload PDF / Files</button>
+          <button class="btn" id="btn-toggle-paste" type="button">+ Paste Text / Notes</button>
+          <div class="btn-row">
+            <button class="btn" id="btn-samples" type="button">Load Samples</button>
+            <button class="btn danger" id="btn-clear" type="button">Clear All</button>
+          </div>
+        </div>
+        <div class="paste-wrap" id="paste-wrap">
+          <input id="paste-title" type="text" placeholder="Title (e.g. lecture_notes)" />
+          <textarea id="paste-content" rows="4" placeholder="Paste any text, policy, or notes..."></textarea>
+          <button class="btn primary" id="btn-save-paste" type="button">Index Text</button>
+        </div>
+        <div class="status-line" id="upload-status"></div>
+      </div>
+
+      <div>
+        <div class="section-head">
+          <span>Knowledge Base</span>
+          <span id="chunk-count">0 chunks</span>
+        </div>
+        <ul class="doc-list" id="doc-list"></ul>
+      </div>
+    </div>
+
+    <div class="engine-box" id="engine-box">
+      <div class="engine-row"><span>EMBEDDER</span><span class="engine-val" id="eng-embed">-</span></div>
+      <div class="engine-row"><span>VECTOR DB</span><span class="engine-val" id="eng-vdb">-</span></div>
+      <div class="engine-row"><span>GENERATOR</span><span class="engine-val" id="eng-llm">-</span></div>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <main>
+    <header class="topbar">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="chat-panel">Q&amp;A Workbench</button>
+        <button class="tab-btn" data-tab="eval-panel">Evaluation Suite</button>
+      </div>
+      <div class="topbar-tools">
+        <span class="user-chip" id="user-badge" title="Signed-in workspace"></span>
+        <button class="tool-btn" id="btn-new-chat" type="button">New Thread</button>
+        <button class="tool-btn" id="theme-toggle" type="button">Light Mode</button>
+        <button class="tool-btn" id="btn-logout" type="button">Log Out</button>
+      </div>
+    </header>
+
+    <section id="chat-panel" class="tab-panel active">
+      <div id="chat-scroll">
+        <div class="empty-hero" id="empty-hero">
+          <div class="empty-kicker" id="hero-kicker">Ready to Query</div>
+          <h2 id="hero-title">Ask precise questions over your documents.</h2>
+          <p id="hero-sub">
+            Answers are retrieved strictly from your indexed files with page numbers and similarity scores. Questions outside your documents are refused instead of guessed.
+          </p>
+          <div class="prompt-grid" id="prompt-grid"></div>
+        </div>
+      </div>
+
+      <form class="composer" id="chat-form">
+        <div class="composer-box">
+          <input id="question-input" type="text" placeholder="Ask a question about your uploaded PDFs or docs..." autocomplete="off" />
+          <button class="btn primary" type="submit" id="send-btn">Ask</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="eval-panel" class="tab-panel">
+      <div class="eval-banner">
+        <div>
+          <h2>Retrieval &amp; Groundedness Benchmark</h2>
+          <p style="font-size:0.82rem; color:var(--muted); margin-top:3px;">
+            Measures Hit@K, MRR, Keyword Recall, Faithfulness, Citation Validity, and Abstention Accuracy.
+          </p>
+        </div>
+        <button class="btn primary" id="run-eval-btn" type="button">Run Evaluation</button>
+      </div>
+      <div id="eval-note" style="display:none; padding:10px 14px; border:1px solid var(--border-strong); background:var(--accent-soft); border-radius:6px; font-size:0.81rem;"></div>
+      <div class="kpi-grid" id="eval-kpis"></div>
+      <div id="eval-table-wrap"></div>
+    </section>
+  </main>
+
+  <!-- RIGHT EVIDENCE INSPECTOR -->
+  <aside class="evidence-rail">
+    <div class="evidence-head">
+      <span>Retrieved Evidence</span>
+      <span id="evidence-count">0 sources</span>
+    </div>
+    <div id="evidence-list">
+      <div class="evidence-empty">
+        Ask any question to inspect the exact document chunks, PDF page numbers, and cosine similarity scores used to construct the answer.
+      </div>
+    </div>
+  </aside>
+  </div>
+
+  <script>
+    const chatHistory = [];
+    const chatScroll = document.getElementById("chat-scroll");
+    const questionInput = document.getElementById("question-input");
+    const themeToggleBtn = document.getElementById("theme-toggle");
+    const authThemeToggleBtn = document.getElementById("auth-theme-toggle");
+    const authScreen = document.getElementById("auth-screen");
+    const appShell = document.getElementById("app-shell");
+    let currentSources = [];
+    let authMode = "login";
+    let currentUser = null;
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function applyTheme(theme) {
+      const label = theme === "light" ? "Dark Mode" : "Light Mode";
+      if (theme === "light") {
+        document.documentElement.setAttribute("data-theme", "light");
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+      }
+      themeToggleBtn.textContent = label;
+      authThemeToggleBtn.textContent = label;
+      localStorage.setItem("folioqa_theme", theme);
+    }
+
+    applyTheme(localStorage.getItem("folioqa_theme") || "light");
+    [themeToggleBtn, authThemeToggleBtn].forEach(btn => {
+      btn.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+        applyTheme(current === "light" ? "dark" : "light");
+      });
+    });
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById("auth-error").style.display = "none";
+      const isSignup = mode === "signup";
+      document.getElementById("tab-login").classList.toggle("active", !isSignup);
+      document.getElementById("tab-signup").classList.toggle("active", isSignup);
+      document.getElementById("field-name-wrap").style.display = isSignup ? "block" : "none";
+      document.getElementById("auth-submit-btn").textContent = isSignup ? "Create Account" : "Sign In";
+      document.getElementById("auth-password").autocomplete = isSignup ? "new-password" : "current-password";
+    }
+
+    document.getElementById("tab-login").addEventListener("click", () => setAuthMode("login"));
+    document.getElementById("tab-signup").addEventListener("click", () => setAuthMode("signup"));
+
+    function showAuthError(msg) {
+      const el = document.getElementById("auth-error");
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    function enterWorkbench(user) {
+      currentUser = user;
+      authScreen.classList.remove("visible");
+      appShell.classList.add("visible");
+      const badge = document.getElementById("user-badge");
+      badge.textContent = `${user.name} (${user.email})`;
+      badge.title = `Private workspace for ${user.email}`;
+      document.getElementById("upload-status").textContent = "";
+      document.getElementById("eval-kpis").innerHTML = "";
+      document.getElementById("eval-table-wrap").innerHTML = "";
+      document.getElementById("paste-wrap").classList.remove("open");
+      document.getElementById("btn-new-chat").click();
+      refreshStats();
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, options);
+      if (res.status === 401) {
+        enterAuthScreen();
+        showAuthError("Session expired. Please sign in again.");
+      }
+      return res;
+    }
+
+    function enterAuthScreen() {
+      currentUser = null;
+      appShell.classList.remove("visible");
+      authScreen.classList.add("visible");
+    }
+
+    document.getElementById("auth-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      document.getElementById("auth-error").style.display = "none";
+      const btn = document.getElementById("auth-submit-btn");
+      btn.disabled = true;
+      const endpoint = authMode === "signup" ? "/api/auth/signup" : "/api/auth/login";
+      const body = authMode === "signup"
+        ? {
+            name: document.getElementById("auth-name").value.trim(),
+            email: document.getElementById("auth-email").value.trim(),
+            password: document.getElementById("auth-password").value
+          }
+        : {
+            email: document.getElementById("auth-email").value.trim(),
+            password: document.getElementById("auth-password").value
+          };
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showAuthError(data.detail || "Authentication failed.");
+          return;
+        }
+        document.getElementById("auth-password").value = "";
+        enterWorkbench(data.user);
+      } catch (err) {
+        showAuthError(`Network error: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btn-demo-login").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-demo-login");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/auth/demo", { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) enterWorkbench(data.user);
+        else showAuthError(data.detail || "Could not start demo session.");
+      } catch (err) {
+        showAuthError(`Network error: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btn-logout").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST" });
+      enterAuthScreen();
+    });
+
+    async function bootSession() {
+      try {
+        const res = await fetch("/api/auth/me");
+        if (!res.ok) {
+          enterAuthScreen();
+          return;
+        }
+        const data = await res.json();
+        enterWorkbench(data.user);
+      } catch {
+        enterAuthScreen();
+      }
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function renderDynamicPrompts(sources, totalChunks) {
+      const grid = document.getElementById("prompt-grid");
+      const kicker = document.getElementById("hero-kicker");
+      const title = document.getElementById("hero-title");
+      if (!grid) return;
+
+      const names = sources.map(s => s.source);
+      kicker.textContent = `${sources.length} file(s) • ${totalChunks} indexed chunks`;
+
+      const prompts = [];
+      const hasSamples = names.includes("hr_remote_work_and_leave_policy.pdf");
+      const customDocs = names.filter(n => ![
+        "hr_remote_work_and_leave_policy.pdf",
+        "cloud_security_incident_runbook.pdf",
+        "api_onboarding_guide.md"
+      ].includes(n));
+
+      if (customDocs.length > 0) {
+        const first = customDocs[0];
+        title.textContent = `Querying ${first.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")}`;
+        prompts.push({ tag: "Overview", text: `What are the main topics and key takeaways in ${first}?` });
+        prompts.push({ tag: "Details", text: `List the key definitions, materials, or specifications mentioned in ${first}.` });
+        prompts.push({ tag: "Standards", text: `What testing methods, requirements, or rules are described?` });
+        prompts.push({ tag: "Guard Test", text: `What is the current price of Bitcoin in USD?` });
+      } else if (hasSamples) {
+        title.textContent = "Ask precise questions over your documents.";
+        prompts.push({ tag: "HR Policy", text: "How many days of annual paid leave do full-time employees receive?" });
+        prompts.push({ tag: "Security", text: "What is the SEV-1 acknowledgement SLA and key rotation policy?" });
+        prompts.push({ tag: "API Docs", text: "How long do OAuth access tokens remain valid?" });
+        prompts.push({ tag: "Guard Test", text: "What is served in the office cafeteria on Wednesdays?" });
+      } else {
+        title.textContent = "Upload a PDF or paste notes to begin.";
+        prompts.push({ tag: "Tip", text: "Upload any PDF using the left panel or click Load Samples." });
+      }
+
+      grid.innerHTML = prompts.map(p => `
+        <button class="prompt-card" type="button">
+          <span>${escapeHtml(p.tag)}</span>
+          ${escapeHtml(p.text)}
+        </button>
+      `).join("");
+
+      grid.querySelectorAll(".prompt-card").forEach((card, idx) => {
+        card.addEventListener("click", () => {
+          if (sources.length > 0) submitQuestion(prompts[idx].text);
+        });
+      });
+    }
+
+    async function refreshStats() {
+      const res = await apiFetch("/api/stats");
+      if (!res.ok) return;
+      const data = await res.json();
+      currentSources = data.sources || [];
+      document.getElementById("chunk-count").textContent = `${data.total_chunks} chunks`;
+
+      const p = data.providers || {};
+      document.getElementById("eng-embed").textContent = p.embedding_provider || "-";
+      document.getElementById("eng-vdb").textContent = p.vector_store || "-";
+      document.getElementById("eng-llm").textContent = p.llm_provider || "-";
+
+      const docList = document.getElementById("doc-list");
+      docList.innerHTML = currentSources.map(s => `
+        <li class="doc-item">
+          <div class="doc-info">
+            <div class="doc-name" title="${escapeHtml(s.source)}">${escapeHtml(s.source)}</div>
+            <div class="meta doc-meta">${escapeHtml((s.doc_type || "doc").toUpperCase())} • ${s.pages}p • ${s.chunks} chunks</div>
+          </div>
+          <button class="doc-del" type="button" title="Remove ${escapeHtml(s.source)}" data-source="${encodeURIComponent(s.source)}">✕</button>
+        </li>
+      `).join("") || "<li class='doc-item'><div class='doc-info'><div class='doc-meta'>No files indexed yet</div></div></li>";
+
+      docList.querySelectorAll(".doc-del").forEach(btn => {
+        btn.addEventListener("click", () => deleteDoc(btn.dataset.source));
+      });
+
+      const evalNote = document.getElementById("eval-note");
+      const hasSamples = currentSources.some(s => s.source === "hr_remote_work_and_leave_policy.pdf");
+      if (evalNote) {
+        if (!hasSamples) {
+          evalNote.style.display = "block";
+          evalNote.textContent = "Note: The built-in evaluation dataset tests the 3 sample documents. Click 'Load Samples' in the left sidebar before running this benchmark.";
+        } else {
+          evalNote.style.display = "none";
+        }
+      }
+
+      renderDynamicPrompts(currentSources, data.total_chunks);
+    }
+
+    async function deleteDoc(encodedName) {
+      const status = document.getElementById("upload-status");
+      const name = decodeURIComponent(encodedName);
+      status.textContent = `Removing ${name}...`;
+      try {
+        const res = await apiFetch(`/api/documents/${encodedName}`, { method: "DELETE" });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          status.textContent = `Error: ${err.detail || res.status}`;
+          return;
+        }
+        await refreshStats();
+        status.textContent = `Removed ${name}`;
+      } catch (e) {
+        status.textContent = `Delete failed: ${e.message}`;
+      }
+    }
+
+    function renderEvidence(citations) {
+      const list = document.getElementById("evidence-list");
+      document.getElementById("evidence-count").textContent = `${citations.length} source(s)`;
+      if (!citations.length) {
+        list.innerHTML = `<div class="evidence-empty">No chunks met the similarity threshold for the last query, so the system safely abstained.</div>`;
+        return;
+      }
+      list.innerHTML = citations.map(c => `
+        <div class="evidence-card" id="ev-card-${c.index}">
+          <div class="ev-top">
+            <span class="ev-idx">[${c.index}] ${c.page ? "PAGE " + c.page : "DOC"}</span>
+            <span class="ev-score">SIM ${c.score}</span>
+          </div>
+          <div class="ev-src">${escapeHtml(c.source)}</div>
+          <div class="ev-text">${escapeHtml(c.excerpt)}</div>
+        </div>
+      `).join("");
+    }
+
+    function formatAnswerWithCiteButtons(text) {
+      const escaped = text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      return escaped.replace(/\[(\d+)\]/g, '<button type="button" class="cite-link" data-cite="$1">[$1]</button>');
+    }
+
+    function appendTurn(role, text, meta = null) {
+      const hero = document.getElementById("empty-hero");
+      if (hero) hero.style.display = "none";
+
+      if (role === "user") {
+        const div = document.createElement("div");
+        div.className = "turn-user";
+        div.textContent = text;
+        chatScroll.appendChild(div);
+      } else {
+        const wrap = document.createElement("div");
+        wrap.className = `turn-assistant ${meta && meta.abstained ? "abstained" : ""}`;
+        const badge = meta && meta.abstained
+          ? `<span class="tag-abstained">ABSTAINED (OUT OF SCOPE)</span>`
+          : `<span class="tag-grounded">GROUNDED ANSWER</span>`;
+        wrap.innerHTML = `
+          <div class="turn-head">
+            ${badge}
+            <span>${meta ? meta.latency_ms + " ms • " + (meta.citations || []).length + " citation(s)" : ""}</span>
+          </div>
+          <div class="answer-body">${formatAnswerWithCiteButtons(text)}</div>
+        `;
+        wrap.querySelectorAll(".cite-link").forEach(btn => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll(".evidence-card").forEach(c => c.classList.remove("highlight"));
+            const target = document.getElementById(`ev-card-${btn.dataset.cite}`);
+            if (target) {
+              target.classList.add("highlight");
+              target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+          });
+        });
+        chatScroll.appendChild(wrap);
+        if (meta) renderEvidence(meta.citations || []);
+      }
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+    }
+
+    async function submitQuestion(q) {
+      if (!q) return;
+      appendTurn("user", q);
+      questionInput.value = "";
+      document.getElementById("send-btn").disabled = true;
+      try {
+        const res = await apiFetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: q, history: chatHistory })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          appendTurn("assistant", `Request failed (${res.status}): ${err.detail || "Please check server logs."}`, { abstained: true, latency_ms: 0, citations: [] });
+          return;
+        }
+        const data = await res.json();
+        appendTurn("assistant", data.answer, data);
+        chatHistory.push({ role: "user", content: q }, { role: "assistant", content: data.answer });
+      } catch (e) {
+        appendTurn("assistant", `Network error: ${e.message}`, { abstained: true, latency_ms: 0, citations: [] });
+      } finally {
+        document.getElementById("send-btn").disabled = false;
+      }
+    }
+
+    document.getElementById("chat-form").addEventListener("submit", e => {
+      e.preventDefault();
+      submitQuestion(questionInput.value.trim());
+    });
+
+    document.getElementById("btn-new-chat").addEventListener("click", () => {
+      chatHistory.length = 0;
+      const hero = document.getElementById("empty-hero");
+      chatScroll.innerHTML = "";
+      if (hero) {
+        hero.style.display = "block";
+        chatScroll.appendChild(hero);
+      }
+      document.getElementById("evidence-count").textContent = "0 sources";
+      document.getElementById("evidence-list").innerHTML = `<div class="evidence-empty">Ask any question to inspect the exact document chunks, PDF page numbers, and cosine similarity scores used to construct the answer.</div>`;
+    });
+
+    document.getElementById("btn-samples").addEventListener("click", async () => {
+      const status = document.getElementById("upload-status");
+      status.textContent = "Loading sample docs...";
+      try {
+        const res = await apiFetch("/api/setup-samples", { method: "POST" });
+        if (!res.ok) {
+          status.textContent = `Error loading samples (${res.status})`;
+          return;
+        }
+        await refreshStats();
+        status.textContent = "Sample docs indexed";
+      } catch (e) {
+        status.textContent = `Error: ${e.message}`;
+      }
+    });
+
+    document.getElementById("btn-clear").addEventListener("click", async () => {
+      const status = document.getElementById("upload-status");
+      status.textContent = "Clearing index...";
+      try {
+        const res = await apiFetch("/api/clear", { method: "POST" });
+        if (!res.ok) {
+          status.textContent = `Error clearing index (${res.status})`;
+          return;
+        }
+        await refreshStats();
+        status.textContent = "Knowledge base cleared";
+      } catch (e) {
+        status.textContent = `Error: ${e.message}`;
+      }
+    });
+
+    document.getElementById("btn-choose-files").addEventListener("click", () => {
+      document.getElementById("file-input").click();
+    });
+
+    document.getElementById("btn-toggle-paste").addEventListener("click", () => {
+      document.getElementById("paste-wrap").classList.toggle("open");
+    });
+
+    document.getElementById("btn-save-paste").addEventListener("click", async () => {
+      const title = document.getElementById("paste-title").value.trim() || "custom_notes";
+      const content = document.getElementById("paste-content").value.trim();
+      const status = document.getElementById("upload-status");
+      if (!content) {
+        status.textContent = "Paste some text first.";
+        return;
+      }
+      status.textContent = "Indexing pasted text...";
+      try {
+        const res = await apiFetch("/api/add-text", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, content })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          document.getElementById("paste-title").value = "";
+          document.getElementById("paste-content").value = "";
+          document.getElementById("paste-wrap").classList.remove("open");
+          await refreshStats();
+          status.textContent = `Indexed ${data.uploaded}`;
+        } else {
+          const err = await res.json().catch(() => ({}));
+          status.textContent = `Error: ${err.detail || res.status}`;
+        }
+      } catch (e) {
+        status.textContent = `Error: ${e.message}`;
+      }
+    });
+
+    async function uploadFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      const status = document.getElementById("upload-status");
+      let uploadedCount = 0;
+      try {
+        for (const file of fileList) {
+          status.textContent = `Indexing ${file.name}...`;
+          const buffer = await file.arrayBuffer();
+          const bytes = new Uint8Array(buffer);
+          let binary = "";
+          const chunk = 8192;
+          for (let i = 0; i < bytes.byteLength; i += chunk) {
+            binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+          }
+          const content_base64 = btoa(binary);
+          const res = await apiFetch("/api/upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ filename: file.name, content_base64 })
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            status.textContent = `Error: ${err.detail || res.status}`;
+            return;
+          }
+          uploadedCount++;
+        }
+        await refreshStats();
+        status.textContent = `Indexed ${uploadedCount} file(s)`;
+      } catch (e) {
+        status.textContent = `Upload failed: ${e.message}`;
+      }
+    }
+
+    document.getElementById("file-input").addEventListener("change", async (e) => {
+      await uploadFiles(e.target.files);
+      e.target.value = "";
+    });
+
+    const dropZone = document.getElementById("drop-zone");
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      await uploadFiles(e.dataTransfer.files);
+    });
+
+    document.getElementById("run-eval-btn").addEventListener("click", async () => {
+      const btn = document.getElementById("run-eval-btn");
+      btn.disabled = true;
+      btn.textContent = "Running...";
+      try {
+        const res = await apiFetch("/api/evaluate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ use_llm_judge: false })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          document.getElementById("eval-table-wrap").innerHTML = `<p style="color:var(--red);">Evaluation failed (${res.status}): ${escapeHtml(err.detail || "Unknown error")}</p>`;
+          return;
+        }
+        const report = await res.json();
+        const s = report.summary;
+        document.getElementById("eval-kpis").innerHTML = `
+          <div class="kpi"><div class="label">Hit@K</div><div class="val">${(s.hit_at_k * 100).toFixed(0)}%</div></div>
+          <div class="kpi"><div class="label">MRR</div><div class="val">${s.mrr.toFixed(2)}</div></div>
+          <div class="kpi"><div class="label">Keyword Recall</div><div class="val">${(s.avg_keyword_recall * 100).toFixed(0)}%</div></div>
+          <div class="kpi"><div class="label">Faithfulness</div><div class="val">${(s.avg_faithfulness * 100).toFixed(0)}%</div></div>
+          <div class="kpi"><div class="label">Citations</div><div class="val">${(s.citation_accuracy * 100).toFixed(0)}%</div></div>
+          <div class="kpi"><div class="label">Abstention</div><div class="val">${(s.abstention_accuracy * 100).toFixed(0)}%</div></div>
+        `;
+        const rows = report.results.map(r => {
+          if (r.should_abstain) {
+            return `<tr>
+              <td>${r.id}</td>
+              <td>Out-of-scope</td>
+              <td>-</td>
+              <td>-</td>
+              <td class="${r.passed ? "status-pass" : "status-fail"}">${r.passed ? "PASS (Abstained)" : "FAIL"}</td>
+              <td>${r.latency_ms} ms</td>
+            </tr>`;
+          }
+          return `<tr>
+            <td>${r.id}</td>
+            <td>Hit: ${r.hit_at_k} | MRR: ${r.reciprocal_rank}</td>
+            <td>${(r.keyword_recall * 100).toFixed(0)}%</td>
+            <td>${(r.faithfulness * 100).toFixed(0)}%</td>
+            <td class="${r.citation_valid ? "status-pass" : "status-fail"}">${r.citation_valid ? "VALID" : "INVALID"}</td>
+            <td>${r.latency_ms} ms</td>
+          </tr>`;
+        }).join("");
+        document.getElementById("eval-table-wrap").innerHTML = `
+          <table>
+            <thead><tr><th>Case ID</th><th>Retrieval</th><th>Recall</th><th>Faithfulness</th><th>Guard / Citations</th><th>Latency</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Evaluation";
+      }
+    });
+
+    bootSession();
+  </script>
+</body>
+</html>
