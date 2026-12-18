@@ -324,10 +324,10 @@ if __name__ == "__main__":
     host = os.getenv("HOST", "127.0.0.1")
     port = int(os.getenv("PORT", "8000"))
     url = f"http://{host}:{port}"
-    print(f"Starting FolioQA Web App -> Open {url} in your browser")
+    print(f"Starting FolioQA Web App -> Open {url} in your browser", flush=True)
     if not os.getenv("RENDER") and os.getenv("AUTO_OPEN_BROWSER", "1") == "1":
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()
     try:
-        uvicorn.run(app, host=host, port=port)
+        uvicorn.run(app, host=host, port=port, log_level="info")
     except KeyboardInterrupt:
         print("\nServer stopped.")
