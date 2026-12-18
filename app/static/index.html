@@ -1072,8 +1072,9 @@
         prompts.push({ tag: "API Docs", text: "How long do OAuth access tokens remain valid?" });
         prompts.push({ tag: "Guard Test", text: "What is served in the office cafeteria on Wednesdays?" });
       } else {
-        title.textContent = "Upload a PDF or paste notes to begin.";
-        prompts.push({ tag: "Tip", text: "Upload any PDF using the left panel or click Load Samples." });
+        title.textContent = "Upload your own PDF or paste notes to begin.";
+        prompts.push({ tag: "Upload", text: "Choose PDF, MD, TXT, CSV, or HTML files from your device.", action: "upload" });
+        prompts.push({ tag: "Paste Text", text: "Paste study notes, policies, or raw text directly.", action: "paste" });
       }
 
       grid.innerHTML = prompts.map(p => `
@@ -1085,7 +1086,15 @@
 
       grid.querySelectorAll(".prompt-card").forEach((card, idx) => {
         card.addEventListener("click", () => {
-          if (sources.length > 0) submitQuestion(prompts[idx].text);
+          const item = prompts[idx];
+          if (item.action === "upload") {
+            document.getElementById("file-input").click();
+          } else if (item.action === "paste") {
+            document.getElementById("paste-wrap").classList.add("open");
+            document.getElementById("paste-title").focus();
+          } else if (sources.length > 0) {
+            submitQuestion(item.text);
+          }
         });
       });
     }

@@ -111,12 +111,6 @@ def _get_user_pipeline(user: UserProfile) -> RAGPipeline:
         user_cfg.ensure_dirs()
         pipe = RAGPipeline(config=user_cfg)
 
-        marker = user_cfg.index_dir / ".bootstrapped"
-        if not marker.exists() and not any(user_cfg.docs_dir.glob("*")):
-            generate_sample_documents(user_cfg.docs_dir)
-            pipe.ingest_directory(user_cfg.docs_dir, clear_existing=True)
-        marker.touch(exist_ok=True)
-
         user_pipelines[user.user_id] = pipe
         return pipe
 
